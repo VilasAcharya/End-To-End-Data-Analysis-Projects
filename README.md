@@ -1,126 +1,165 @@
-import pandas as pd
-import numpy as np
-import warnings
-warnings.filterwarnings('ignore')
+# 🛒 Customer Shopping Behaviour — Data Analysis Project
 
-# ─────────────────────────────────────────────
-# 1. LOAD DATA
-# ─────────────────────────────────────────────
-df = pd.read_csv('data/raw/shopping_behaviour.csv')
+> *From raw data to boardroom-ready insights — a full analytics pipeline built in Python & Power BI.*
 
-print("=" * 50)
-print("CUSTOMER SHOPPING BEHAVIOUR — DATA CLEANING")
-print("=" * 50)
-print(f"\n📦 Raw dataset shape: {df.shape}")
-print(f"\n🔍 Column overview:\n{df.dtypes}")
-print(f"\n❓ Missing values:\n{df.isnull().sum()}")
-print(f"\n📊 Basic stats:\n{df.describe()}")
+---
 
-# ─────────────────────────────────────────────
-# 2. DROP DUPLICATES
-# ─────────────────────────────────────────────
-before = len(df)
-df.drop_duplicates(inplace=True)
-print(f"\n🗑️  Duplicates removed: {before - len(df)}")
+## 📌 Project Overview
 
-# ─────────────────────────────────────────────
-# 3. HANDLE MISSING VALUES
-# ─────────────────────────────────────────────
-# Numeric columns → fill with median
-num_cols = df.select_dtypes(include=[np.number]).columns
-for col in num_cols:
-    if df[col].isnull().sum() > 0:
-        df[col].fillna(df[col].median(), inplace=True)
-        print(f"   ✅ {col}: filled with median ({df[col].median():.2f})")
+This end-to-end data analysis project dives deep into **customer purchasing patterns** to uncover trends, segment buyers, and empower data-backed business decisions. The project follows the complete analytics pipeline — from messy raw data all the way to an interactive Power BI dashboard ready for stakeholder presentation.
 
-# Categorical columns → fill with mode
-cat_cols = df.select_dtypes(include=['object']).columns
-for col in cat_cols:
-    if df[col].isnull().sum() > 0:
-        df[col].fillna(df[col].mode()[0], inplace=True)
-        print(f"   ✅ {col}: filled with mode ({df[col].mode()[0]})")
+---
 
-# ─────────────────────────────────────────────
-# 4. STANDARDISE COLUMN NAMES
-# ─────────────────────────────────────────────
-df.columns = (
-    df.columns
-    .str.strip()
-    .str.lower()
-    .str.replace(' ', '_')
-    .str.replace(r'[^a-z0-9_]', '', regex=True)
-)
-print(f"\n📝 Cleaned columns: {list(df.columns)}")
+## 🎯 Objectives
 
-# ─────────────────────────────────────────────
-# 5. FIX DATA TYPES
-# ─────────────────────────────────────────────
-# Standardise common column names (adjust to match your dataset)
-rename_map = {}
-for col in df.columns:
-    if 'age' in col:       rename_map[col] = 'age'
-    if 'gender' in col:    rename_map[col] = 'gender'
-    if 'amount' in col or 'purchase' in col: rename_map[col] = 'purchase_amount'
-    if 'category' in col:  rename_map[col] = 'category'
-    if 'season' in col:    rename_map[col] = 'season'
-    if 'review' in col:    rename_map[col] = 'review_rating'
+- Analyse customer purchasing patterns across demographics and seasons
+- Identify top-performing product categories and peak purchase periods
+- Segment customers by spend behaviour and purchase frequency
+- Highlight revenue concentration patterns across age groups and gender
+- Deliver an interactive dashboard for business stakeholders
 
-df.rename(columns=rename_map, inplace=True)
+---
 
-# Convert types
-if 'age' in df.columns:
-    df['age'] = pd.to_numeric(df['age'], errors='coerce').astype('Int64')
+## 🗂️ Project Structure
 
-if 'purchase_amount' in df.columns:
-    df['purchase_amount'] = pd.to_numeric(df['purchase_amount'], errors='coerce')
+```
+customer-shopping-behaviour/
+│
+├── data/
+│   ├── raw/                    # Original unprocessed dataset
+│   └── processed/              # Cleaned & transformed data
+│
+├── notebooks/
+│   ├── 01_data_cleaning.ipynb  # Data wrangling with Pandas & NumPy
+│   ├── 02_eda.ipynb            # Exploratory Data Analysis
+│   └── 03_segmentation.ipynb  # Customer segmentation analysis
+│
+├── visuals/
+│   └── plots/                  # Matplotlib & Seaborn charts
+│
+├── dashboard/
+│   └── shopping_behaviour.pbix # Power BI dashboard file
+│
+├── requirements.txt
+└── README.md
+```
 
-if 'gender' in df.columns:
-    df['gender'] = df['gender'].str.strip().str.title()
+---
 
-if 'season' in df.columns:
-    df['season'] = df['season'].str.strip().str.title()
+## 🔧 Tools & Technologies
 
-if 'category' in df.columns:
-    df['category'] = df['category'].str.strip().str.title()
+| Tool | Purpose |
+|------|---------|
+| **Python** | Core analysis language |
+| **Pandas** | Data cleaning & transformation |
+| **NumPy** | Numerical computations |
+| **Matplotlib** | Static visualisations |
+| **Seaborn** | Statistical plots & heatmaps |
+| **Power BI** | Interactive business dashboard |
 
-# ─────────────────────────────────────────────
-# 6. REMOVE OUTLIERS (IQR method on purchase_amount)
-# ─────────────────────────────────────────────
-if 'purchase_amount' in df.columns:
-    Q1 = df['purchase_amount'].quantile(0.25)
-    Q3 = df['purchase_amount'].quantile(0.75)
-    IQR = Q3 - Q1
-    lower = Q1 - 1.5 * IQR
-    upper = Q3 + 1.5 * IQR
-    before = len(df)
-    df = df[(df['purchase_amount'] >= lower) & (df['purchase_amount'] <= upper)]
-    print(f"\n📉 Outliers removed (purchase_amount): {before - len(df)} rows")
-    print(f"   Valid range: ${lower:.2f} – ${upper:.2f}")
+---
 
-# ─────────────────────────────────────────────
-# 7. FEATURE ENGINEERING
-# ─────────────────────────────────────────────
-if 'age' in df.columns:
-    bins = [0, 18, 25, 35, 50, 65, 100]
-    labels = ['<18', '18-25', '26-35', '36-50', '51-65', '65+']
-    df['age_group'] = pd.cut(df['age'], bins=bins, labels=labels, right=False)
-    print("\n🏷️  Age groups created")
+## 📊 Key Insights Uncovered
 
-if 'purchase_amount' in df.columns:
-    df['spend_tier'] = pd.qcut(
-        df['purchase_amount'],
-        q=3,
-        labels=['Low Spender', 'Mid Spender', 'High Spender']
-    )
-    print("🏷️  Spend tiers created (Low / Mid / High)")
+### 🏆 Top Product Categories
+- Identified the highest revenue-generating categories by volume and average transaction value
+- Pinpointed underperforming segments with growth potential
 
-# ─────────────────────────────────────────────
-# 8. SAVE CLEANED DATA
-# ─────────────────────────────────────────────
-import os
-os.makedirs('data/processed', exist_ok=True)
-df.to_csv('data/processed/shopping_clean.csv', index=False)
+### 📅 Peak Purchase Periods
+- Mapped seasonal trends to reveal high-traffic shopping windows
+- Detected day-of-week and time-of-day purchasing patterns
 
-print(f"\n✅ Cleaned dataset saved → data/processed/shopping_clean.csv")
-print(f"   Final shape: {df.shape}")
-print("\n" + "=" * 50)
+### 👥 Customer Segmentation
+- Segmented buyers by **spend behaviour** (low / mid / high value)
+- Grouped customers by **purchase frequency** to identify loyal vs. one-time buyers
+
+### 💰 Revenue Concentration
+- Revealed Pareto-style patterns: a small % of customers drive the majority of revenue
+- Demographic breakdowns by **age group**, **gender**, and **season**
+
+---
+
+## 📈 Power BI Dashboard Features
+
+The interactive dashboard brings all insights to life with:
+
+- ✅ **Dynamic Filters** — slice data by category, age group, gender, and season
+- ✅ **Drill-throughs** — navigate from summary KPIs to granular transaction data
+- ✅ **KPI Cards** — at-a-glance metrics for total revenue, average order value, and customer count
+- ✅ **Trend Charts** — time-series visuals for purchase volume and revenue over time
+- ✅ **Segment Heatmaps** — visualise spend concentration across demographics
+
+---
+
+## ⚙️ Setup & Installation
+
+### Prerequisites
+- Python 3.8+
+- Power BI Desktop (for dashboard)
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/VilasAcharya/customer-shopping-behaviour.git
+cd customer-shopping-behaviour
+```
+
+### 2. Install Dependencies
+
+```bash
+pip install -r requirements.txt
+```
+
+### 3. Run the Notebooks
+
+```bash
+jupyter notebook notebooks/
+```
+
+Open and run the notebooks in order:
+1. `01_data_cleaning.ipynb`
+2. `02_eda.ipynb`
+3. `03_segmentation.ipynb`
+
+### 4. Open the Dashboard
+
+Open `dashboard/shopping_behaviour.pbix` in **Power BI Desktop** to explore the interactive visuals.
+
+---
+
+## 📦 Requirements
+
+```
+pandas>=1.5.0
+numpy>=1.23.0
+matplotlib>=3.6.0
+seaborn>=0.12.0
+jupyter>=1.0.0
+openpyxl>=3.0.0
+```
+
+---
+
+## 💡 Skills Demonstrated
+
+- ✔️ Data cleaning & preprocessing (handling nulls, outliers, type casting)
+- ✔️ Exploratory Data Analysis (EDA) with statistical summaries
+- ✔️ Customer segmentation using behavioural metrics
+- ✔️ Data visualisation for storytelling
+- ✔️ Business intelligence dashboard design (Power BI)
+- ✔️ Translating analytical findings into business recommendations
+
+---
+
+## 🔗 Connect
+
+**Vilas Acharya**
+📂 GitHub: [github.com/VilasAcharya](https://github.com/VilasAcharya)
+
+---
+
+> *"Without data, you're just another person with an opinion." — W. Edwards Deming*
+
+---
+
+#DataAnalytics #PowerBI #Python #CustomerAnalysis #EDA #DataVisualization #Analytics #BusinessIntelligence
